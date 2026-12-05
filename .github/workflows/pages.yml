@@ -82,11 +82,17 @@ jobs:
           php build/conformance.php "$PWD/work" "$PWD/conformance.json"
           cat conformance.json
 
-      # Same swoole adapter, OpenSwoole extension instead of Swoole (never both loaded).
+      # Same swoole adapter, OpenSwoole extension instead of Swoole (never both loaded). Swoole is
+      # unloaded by hand first: setup-php's ":swoole" also disables openswoole, which it sees as
+      # depending on swoole.
+      - name: Unload Swoole
+        run: |
+          for f in $(grep -lE '^[[:space:]]*extension[[:space:]]*=[[:space:]]*"?swoole(\.so)?"?[[:space:]]*$' "$(php -r 'echo PHP_CONFIG_FILE_SCAN_DIR;')"/*.ini); do sudo rm -v "$f"; done
+          php -r 'exit(extension_loaded("swoole") ? 1 : 0);'
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: mbstring, :swoole, openswoole
+          extensions: mbstring, openswoole
           tools: composer
           coverage: none
 
