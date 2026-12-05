@@ -5,7 +5,7 @@ PHP: no promises, no callbacks (a call returns its value, instead of taking a fu
 no <code>yield</code>. It runs on phasync, Revolt, AMPHP, ReactPHP, Swoole or TrueAsync; you pick the event loop by
 installing one adapter package.</p>
 
-fiber-interop is young (0.x versions) and the [Scope RFC for php-src](rfc-scope.html) is a draft, so the
+fiber-interop is young (0.x versions) and the [Scope RFC for php-src](https://wiki.php.net/rfc/scope) is under discussion, so the
 API may change before 1.0.
 
 <nav class="toc" aria-label="On this page"><a href="#examples">Examples</a><a href="#api">API</a><a href="#scope">Scope</a><a href="#measured">Measured</a><a href="#overlaps">What overlaps</a><a href="#adapter">Which adapter</a><a href="#constraints">Constraints</a><a href="#bootstrap">Bootstrapping</a><a href="#next">Next</a></nav>
