@@ -19,6 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    continue-on-error: ${{ github.event_name == 'schedule' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -47,7 +48,17 @@ jobs:
       - uses: actions/checkout@v4
         with: { repository: fiber-interop/ext-scope, path: work/ext-scope }
 
-      - uses: shivammathur/setup-php@v2
+      # setup-php downloads (PECL, its own scripts): a second attempt when the first fails
+      - id: php
+        continue-on-error: true
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, swoole
+          tools: composer
+          coverage: none
+      - if: steps.php.outcome == 'failure'
+        uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
           extensions: mbstring, swoole
@@ -78,7 +89,7 @@ jobs:
 
       - name: Run conformance for every adapter
         run: |
-          composer install --no-interaction --no-progress
+          for i in 1 2 3; do composer install --no-interaction --no-progress && break; [ $i = 3 ] && exit 1; sleep 30; done
           php build/conformance.php "$PWD/work" "$PWD/conformance.json"
           cat conformance.json
 
@@ -89,7 +100,16 @@ jobs:
         run: |
           for f in $(grep -lE '^[[:space:]]*extension[[:space:]]*=[[:space:]]*"?swoole(\.so)?"?[[:space:]]*$' "$(php -r 'echo PHP_CONFIG_FILE_SCAN_DIR;')"/*.ini); do sudo rm -v "$f"; done
           php -r 'exit(extension_loaded("swoole") ? 1 : 0);'
-      - uses: shivammathur/setup-php@v2
+      - id: php-openswoole
+        continue-on-error: true
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, openswoole
+          tools: composer
+          coverage: none
+      - if: steps.php-openswoole.outcome == 'failure'
+        uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
           extensions: mbstring, openswoole
@@ -107,6 +127,7 @@ jobs:
       # Composer already ran on the host above (--ignore-platform-req=php, since the host has PHP 8.4).
       - name: Run conformance for the trueasync adapter on TrueAsync
         run: |
+          for i in 1 2 3 4; do docker pull -q trueasync/php-true-async:latest && break; [ $i = 4 ] && exit 1; sleep 30; done
           docker run --rm -v "$PWD":/w -w /w -e XDEBUG_MODE=off \
             -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' \
             trueasync/php-true-async:latest php build/conformance.php /w/work /w/conformance-trueasync.json trueasync
@@ -128,3 +149,33 @@ jobs:
         with: { path: public }
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Passed
+        run: 'true'
+
+  # A scheduled run reports a problem once: its jobs do not fail the run (continue-on-error on
+  # schedule), and this fails only when they did not all pass and the last scheduled run's did.
+  # Every checked job ends with a step named "Passed", which runs only when all before it passed.
+  verdict:
+    if: always() && github.event_name == 'schedule'
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          passed() {  # run id: every job but this one reached its "Passed" step
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$1/jobs?per_page=100" \
+              --jq '[.jobs[] | select(.name != "verdict") | [.steps[] | select(.name == "Passed" and .conclusion == "success")] | length > 0] | all' | grep -qx true
+          }
+          passed "$GITHUB_RUN_ID" && exit 0
+          wf=$(basename "${WORKFLOW_REF%@*}")
+          prev=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?event=schedule&status=completed&per_page=1" --jq '.workflow_runs[0].id // empty')
+          if [ -n "$prev" ] && ! passed "$prev"; then
+            echo "::warning::Still failing, as the last scheduled run ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$prev) did, which reported it."
+            exit 0
+          fi
+          echo "::error::A job of this run failed (above). Later scheduled runs stay quiet while it keeps failing."
+          exit 1
