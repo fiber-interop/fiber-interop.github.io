@@ -12,4 +12,4 @@ Every code sample on those pages is kept runnable in `examples/` (one composer p
 
 Locally: `composer install && php build/conformance.php && php build/build.php`.
 
-`content/rfc-scope.md` is a published copy of the Scope RFC draft (master maintained by the author) rendered to `rfc-scope.html`. All links to the RFC use the `RFC_URL` constant at the top of `build/build.php`; set it to `https://wiki.php.net/rfc/scope` to point them at the wiki once the RFC is published there.
+The Scope RFC is on the wiki (https://wiki.php.net/rfc/scope); `rfc-scope.html` points there, and links to the RFC use the `RFC_URL` constant at the top of `build/build.php`.

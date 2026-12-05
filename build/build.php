@@ -9,8 +9,8 @@ use League\CommonMark\GithubFlavoredMarkdownConverter;
 
 $arg = $argv[1] ?? dirname(__DIR__, 2) ?: '';
 $root = dirname(__DIR__);
-// Where "the Scope RFC" links point. Switch to 'https://wiki.php.net/rfc/scope' once the RFC is published there.
-const RFC_URL = 'rfc-scope.html';
+// Where "the Scope RFC" links point: the RFC is published on the wiki, which has the current text.
+const RFC_URL = 'https://wiki.php.net/rfc/scope';
 $conv = new GithubFlavoredMarkdownConverter(['html_input' => 'strip', 'allow_unsafe_links' => false]);
 
 /** [repo, path] => markdown */
@@ -190,11 +190,11 @@ foreach (['get-started' => ['Get started', 'Install an adapter and run your firs
 // ---- integrations (handwritten summary; package READMEs are linked, see content/integrations.md)
 page('integrations.html', 'Integrations', (string) $conv->convert(file_get_contents("$root/content/integrations.md")), 'Cooperative curl, Guzzle, pg, mysqli, process, predis and Doctrine DBAL on every fiber-interop adapter.');
 
-// ---- rfc (published copy of the author's draft; see content/rfc-scope.md)
-$md = preg_replace('~\A<!--.*?-->\s*~s', '', file_get_contents("$root/content/rfc-scope.md"));
-$body = '<div class="banner"><strong>Draft, version 0.6, 2026-10-14.</strong> This RFC is not yet published on wiki.php.net and is not under discussion. When it is, this page will point to <a href="https://wiki.php.net/rfc/scope">https://wiki.php.net/rfc/scope</a> and discussion happens on the php-internals mailing list, not here.</div>'
-    . (string) $conv->convert($md);
-page('rfc-scope.html', 'PHP RFC: Scope (draft)', $body, 'Draft PHP RFC: Scope, version 0.6. Not yet published on wiki.php.net.');
+// ---- rfc: the wiki has the text; this page points there (it used to hold a copy of the draft)
+$body = '<h1>PHP RFC: Scope</h1><p class="lead">The Scope RFC is published on the PHP wiki and under discussion on the php-internals mailing list.</p>'
+    . '<ul><li>The RFC: <a href="' . RFC_URL . '">' . RFC_URL . '</a></li><li>The discussion: <a href="https://externals.io/message/132934">externals.io/message/132934</a></li></ul>'
+    . '<p>Discussion happens on php-internals, not here. The implementation is <a href="https://github.com/fiber-interop/ext-scope">fiber-interop/ext-scope</a>, with the polyfill <a href="https://github.com/fiber-interop/scope">fiber-interop/scope</a>; their READMEs say how each release relates to the RFC text (see <a href="scope.html">Scope</a>).</p>';
+page('rfc-scope.html', 'PHP RFC: Scope', $body, 'The Scope RFC: published on wiki.php.net, under discussion on php-internals.');
 
 // ---- spec
 $body = '<p class="lead">Generated from <a href="https://github.com/fiber-interop/api/blob/main/README.md">fiber-interop/api README.md</a>, the single source of truth.</p>'
