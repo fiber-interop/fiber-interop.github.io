@@ -24,28 +24,28 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Full history so path repositories see the v0.1.0 tags (api requires scope ^0.1).
       # Adapters use path repositories to ../api and ../scope, so all repos are siblings in work/.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: fiber-interop/api, path: work/api, fetch-depth: 0 }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: fiber-interop/scope, path: work/scope, fetch-depth: 0 }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: fiber-interop/phasync, path: work/phasync, fetch-depth: 0 }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: fiber-interop/revolt, path: work/revolt, fetch-depth: 0 }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: fiber-interop/amp, path: work/amp, fetch-depth: 0 }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: fiber-interop/react, path: work/react, fetch-depth: 0 }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: fiber-interop/swoole, path: work/swoole, fetch-depth: 0 }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: fiber-interop/trueasync, path: work/trueasync, fetch-depth: 0 }
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: fiber-interop/ext-scope, path: work/ext-scope }
 
       # setup-php downloads (PECL, its own scripts): a second attempt when the first fails
@@ -145,10 +145,10 @@ jobs:
       - name: Build site
         run: php build/build.php remote
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with: { path: public }
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
       - name: Passed
         run: 'true'
 
